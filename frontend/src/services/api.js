@@ -1,7 +1,10 @@
 import axios from 'axios';
 
+// Use environment variable if available, otherwise default to localhost
+const API_BASE_URL = process.env.VITE_API_URL || 'http://localhost:5000';
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
