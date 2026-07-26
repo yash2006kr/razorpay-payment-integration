@@ -20,20 +20,34 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const hasMongoUri = Boolean(process.env.MONGODB_URI);
+
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173')
+  .split(',')
+  .map(origin => origin.trim());
 
 // Middleware
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS blocked for origin ${origin}`));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json());
 
-// MongoDB connection
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log('MongoDB connected'))
-  .catch(err => console.error('MongoDB connection error:', err));
+// MongoDB is optional for local demos. Add MONGODB_URI in .env to persist data.
+if (hasMongoUri) {
+  mongoose.connect(process.env.MONGODB_URI)
+    .then(() => console.log('MongoDB connected'))
+    .catch(err => console.error('MongoDB connection error:', err));
+} else {
+  console.log('MONGODB_URI not set. Running with in-memory demo data.');
+}
 
 // Seed sample products if none exist
 const seedProducts = async () => {
@@ -85,7 +99,12 @@ app.use('/api/payments', paymentRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Server is running' });
+  res.json({
+    status: 'OK',
+    message: 'Server is running',
+    database: hasMongoUri ? 'mongodb' : 'memory',
+    razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+  });
 });
 
 // Error handling middleware
@@ -94,7 +113,9 @@ app.use(errorHandler);
 // Start server
 app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT}`);
-  await seedProducts();
+  if (hasMongoUri) {
+    await seedProducts();
+  }
 });
 
 module.exports = app;

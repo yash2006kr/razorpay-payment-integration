@@ -8,7 +8,7 @@ const orderSchema = new mongoose.Schema({
   },
   customerId: {
     type: String,
-    required: true
+    default: 'guest'
   },
   customerName: {
     type: String,
@@ -63,7 +63,7 @@ const orderSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['pending', 'completed', 'failed'],
+    enum: ['pending', 'completed', 'failed', 'manual_review'],
     default: 'pending'
   },
   razorpayOrderId: {
